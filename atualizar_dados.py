@@ -5,7 +5,7 @@ import os, sys, json, time, sqlite3, random, argparse, urllib.request, urllib.pa
 import datetime as dt
 from collections import defaultdict
 BASE = os.getenv("BS_BASE", "https://bsproxy.royaleapi.dev/v1")  # proxy RoyaleAPI: libere o IP 45.79.218.79 na chave
-KEY = os.getenv("BS_KEY", "")
+KEY = "".join(os.getenv("BS_KEY", "").split()).strip("\"'")  # remove espacos, quebras de linha e aspas coladas junto
 TIPOS = {"soloRanked", "teamRanked"}  # confira com --debug o nome usado pelo Ranked atual
 
 def get(path):
