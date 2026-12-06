@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Gera dados.json: mapas do Ranked (detectados sozinhos) + win rates e counters, pela API oficial do Brawl Stars.
 Uso: BS_KEY=xxxx python atualizar_dados.py [--debug]   |   python atualizar_dados.py --demo"""
-import os, sys, json, time, sqlite3, random, argparse, urllib.request, urllib.parse
+import os, sys, json, time, sqlite3, random, argparse, urllib.request, urllib.parse, urllib.error
 import datetime as dt
 from collections import defaultdict
 BASE = os.getenv("BS_BASE", "https://bsproxy.royaleapi.dev/v1")  # proxy RoyaleAPI: libere o IP 45.79.218.79 na chave
@@ -9,11 +9,15 @@ KEY = os.getenv("BS_KEY", "")
 TIPOS = {"soloRanked", "teamRanked"}  # confira com --debug o nome usado pelo Ranked atual
 
 def get(path):
-    for t in range(4):
+    for t in range(3):
         try:
             rq = urllib.request.Request(BASE + path, headers={"Authorization": "Bearer " + KEY})
             with urllib.request.urlopen(rq, timeout=20) as r: return json.load(r)
-        except Exception: time.sleep(1.5 * (t + 1))
+        except urllib.error.HTTPError as e:
+            print("ERRO", e.code, path, e.read().decode("utf-8", "ignore")[:200], flush=True)
+            if e.code in (400, 401, 403, 404): return None
+            time.sleep(2 * (t + 1))
+        except Exception as e: print("ERRO", path, e, flush=True); time.sleep(2 * (t + 1))
 
 def coletar(db, paises, n, extra, debug):
     tags = []
@@ -82,11 +86,16 @@ if __name__ == "__main__":
     if a.demo: dados = demo()
     else:
         if not KEY: sys.exit("Defina BS_KEY (chave em developer.brawlstars.com).")
+        brs = get("/brawlers")
+        if not brs: sys.exit("Nao consegui acessar a API (veja a linha ERRO acima). Confira o segredo BS_KEY e se o IP da chave e 45.79.218.79.")
         db = sqlite3.connect("batalhas.db"); db.execute("CREATE TABLE IF NOT EXISTS b(k TEXT PRIMARY KEY,t,mode,map,eid,w,l)")
         coletar(db, a.paises.split(","), a.jogadores, a.extra, a.debug)
         dados = agregar(db, a.dias, a.meia_vida, a.dias_mapa, a.min_jogos, a.desde.replace("-", ""))
-        dados["brawlers"] = {x["id"]: x["name"].title() for x in (get("/brawlers") or {}).get("items", [])}
+        dados["brawlers"] = {x["id"]: x["name"].title() for x in brs.get("items", [])}
         if not dados["rk"] or not dados["brawlers"]: sys.exit("Sem mapas do Ranked ou brawlers: rode com --debug e ajuste TIPOS/--min-jogos. dados.json mantido.")
     dados["atualizado"] = time.strftime("%d/%m/%Y %H:%M UTC", time.gmtime())
     open("dados.json", "w", encoding="utf-8").write(json.dumps(dados))
     print("dados.json:", len(dados["rk"]), "mapas do Ranked,", len(dados["brawlers"]), "brawlers")
+    if os.path.exists("index.html"):  # arquivo unico, com os dados embutidos: abre direto no celular, sem hospedagem
+        t = open("index.html", encoding="utf-8").read(); k = "<script>\nconst $="
+        if k in t: open("draft.html", "w", encoding="utf-8").write(t.replace(k, "<script>window.DADOS=" + json.dumps(dados).replace("</", "<\\/") + ";</script>\n" + k, 1)); print("draft.html gerado (envie este arquivo para o celular)")
