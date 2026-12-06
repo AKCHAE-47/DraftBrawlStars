@@ -1,0 +1,106 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Draft Ranked BS</title>
+<style>
+:root{--bg:#12141c;--c:#1d2130;--t:#eef;--m:#8a90a8;--g:#3ddc84;--r:#ff5d5d;--b:#4aa8ff;--y:#e8c547}
+*{box-sizing:border-box}body{margin:0 auto;background:var(--bg);color:var(--t);font:15px system-ui,sans-serif;padding:8px;max-width:820px}
+button,select,input,textarea{font:inherit;color:var(--t)}select,input,textarea{width:100%;padding:10px;border-radius:8px;border:0;background:var(--c);margin-bottom:6px;font-size:16px}
+.tabs,.row{display:flex;gap:6px;margin-bottom:6px}.tabs button,.row button{flex:1;padding:10px;border:2px solid transparent;border-radius:8px;background:var(--c);font-weight:600}
+.tabs .on{border-color:var(--y)}.row .on[data-m=ban]{border-color:var(--r)}.row .on[data-m=eu]{border-color:var(--g)}.row .on[data-m=ini]{border-color:var(--b)}
+.maps{display:flex;gap:6px;overflow-x:auto;margin-bottom:6px;padding-bottom:4px}.mc{background:var(--c);border-radius:8px;padding:3px;text-align:center;font-size:11px;border:2px solid transparent;min-width:90px;flex:0 0 auto}
+.mc img{width:84px;height:84px;object-fit:contain}.mc.on{border-color:var(--y)}.mc small{color:var(--m);display:block}
+.chip{display:inline-block;padding:5px 9px;margin:2px;border-radius:14px;font-size:13px;font-weight:600}.chip.ban{background:#5a2020}.chip.eu{background:#1d5a38}.chip.ini{background:#1d3f66}
+#sug{background:var(--c);border-radius:10px;padding:8px;margin:6px 0}#sug:empty{display:none}#sug h4{margin:2px 0 6px;color:var(--m);font-size:12px;text-transform:uppercase}
+.s{display:flex;align-items:center;gap:8px;padding:5px 2px;border-bottom:1px solid #2a2f45}.s img{width:38px;height:38px}.s div{flex:1}.s small{color:var(--m);display:block}.p{color:var(--g);font-weight:700;font-size:17px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:5px}#grid.m{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}
+.br{background:var(--c);border-radius:8px;padding:3px;text-align:center;font-size:11px;border:2px solid transparent;position:relative}.br img{width:100%;aspect-ratio:1;object-fit:contain}.br.u{opacity:.25}.br.pool{border-color:var(--y)}.br.sel{border-color:#fff}
+.bd{position:absolute;top:2px;right:2px;font-style:normal;font-weight:800;font-size:12px;padding:1px 5px;border-radius:6px;background:#000a}.bd.p2{color:#ffd24a}.bd.p1{color:var(--g)}.bd.n1{color:#ff9a5d}.bd.n2{color:var(--r)}
+#hint{color:var(--m);font-size:12px;margin:4px 0}#err{background:#6b1f1f;border-radius:8px;padding:8px;display:none;margin-bottom:6px}#demo{background:#6b4a00;border-radius:8px;padding:6px;display:none;margin-bottom:6px}
+.sl{flex:1;background:var(--c);border-radius:8px;padding:3px;text-align:center;font-size:10px;border:2px solid transparent;min-width:0}.sl.eu{background:#1d5a38}.sl.ini{background:#1d3f66}.sl.cur{border-color:#fff}
+.sl img{width:100%;aspect-ratio:1;object-fit:contain}.sl .e{font-size:22px;opacity:.5;padding:10px 0}.sl small{display:block;color:#cde}.plan{margin:4px 0;font-weight:600}
+</style></head><body>
+<div id="err"></div><div id="demo">DADOS DE DEMONSTRAÇÃO (fictícios). Rode atualizar_dados.py para dados reais.</div>
+<div class="tabs"><button id="t_play">Jogar</button><button id="t_edit">Ajustes</button></div>
+<div id="top"></div><input id="q" placeholder="Buscar brawler..." autocomplete="off"><div id="sug"></div><div id="hint"></div><div id="grid"></div>
+<script>
+const $=id=>document.getElementById(id);
+const MODOS={gemGrab:'Pega-Gemas',brawlBall:'Futebrawl',knockout:'Eliminação',bounty:'Recompensa',heist:'Assalto',hotZone:'Zona Estratégica'};
+const SEED={"double swoosh":"Arco Duplo","belle's rock":"Rochas de Belle"};
+let D=null,C=null,BM={},MM={},GL={},tab='play',sub='geral',sel=null,msel=null,mp=+localStorage.getItem('mp')||null,onlyPool=false,banMode=false,H=null,P=[],BAN=[];
+let W=Object.assign({geral:{},mapa:{},cm:{},pool:[],pt:{},order:'ABBAAB',first:true},JSON.parse(localStorage.getItem('W')||'{}'));
+const save=()=>localStorage.setItem('W',JSON.stringify(W));
+const CYC=[0,1,2,-1,-2],nx=v=>CYC[(CYC.indexOf(v||0)+1)%5],LAB={2:'S',1:'A',0:'',[-1]:'C',[-2]:'D'},BC={2:'p2',1:'p1',[-1]:'n1',[-2]:'n2'};
+const sh=(a,p,k)=>a?(a[0]+p*k)/(a[1]+k):p,cl=(v,l)=>Math.max(-l,Math.min(l,v)),f1=x=>(x>0?'+':'')+x.toFixed(1);
+const mn=m=>W.pt[m.id]||SEED[m.n.toLowerCase()]||m.n;
+const bimg=b=>`<img loading="lazy" src="${b.u}" onerror="this.style.visibility='hidden'">`;
+const own=i=>((W.order[i]=='A')==W.first)?'eu':'ini',team=k=>P.filter((_,i)=>own(i)==k),used=()=>new Set([...P,...BAN]);
+async function load(){
+ try{const r=await fetch('dados.json?'+Date.now());D=await r.json();localStorage.setItem('D',JSON.stringify(D))}catch(e){D=JSON.parse(localStorage.getItem('D')||'null')}
+ if(!D||!D.brawlers||!D.rk){$('err').style.display='block';$('err').textContent='dados.json não encontrado. Abra pelo link do site (GitHub Pages) depois que o script rodar.';return}
+ $('demo').style.display=D.demo?'block':'none';D.sy=D.sy||{};
+ C={b:Object.entries(D.brawlers).map(([i,n])=>({id:+i,n,u:`https://cdn.brawlify.com/brawlers/borderless/${i}.png`})).sort((a,b)=>a.n.localeCompare(b.n)),
+    m:D.rk.map(x=>({id:x.id,n:x.n,g:MODOS[x.m]||x.m,u:`https://cdn.brawlify.com/maps/regular/${x.id}.png`}))};
+ C.b.forEach(b=>BM[b.id]=b);C.m.forEach(m=>MM[m.id]=m);
+ C.b.forEach(b=>{let w=0,g=0;for(const m of C.m){const a=(D.mapa[m.id]||{})[b.id];if(a){w+=a[0];g+=a[1]}}GL[b.id]=[w,g]});
+ if(!MM[mp])mp=C.m[0]&&C.m[0].id;render()}
+const cmA=(b,e)=>cl((sh((D.mu[b]||{})[e],.5,15)-.5)/.04,1.5)+((W.cm[b]||{})[e]||0);
+const likely=u=>Object.entries(D.mapa[mp]||{}).map(([i,a])=>[+i,a[1]]).filter(x=>!u.has(x[0])).sort((a,b)=>b[1]-a[1]).slice(0,8).map(x=>x[0]);
+function score(b,T,E,unk,lk){
+ const gl=sh(GL[b.id],.5,20),ga=cl((gl-.5)/.03,2),ma=cl((sh((D.mapa[mp]||{})[b.id],gl,15)-gl)/.04,2);
+ const g=ga+(W.geral[b.id]||0),mm=ma+((W.mapa[mp]||{})[b.id]||0);
+ let c=0,bc=0,rc=null,s2=0,bs=0,rs=null,ex=0;
+ for(const e of E){const v=cmA(b.id,e);c+=v;if(Math.abs(v)>=Math.abs(bc)&&Math.abs(v)>.3){bc=v;rc=e}}
+ for(const t of T){const v=cl((sh((D.sy[b.id]||{})[t],.5,15)-.5)/.04,1.5);s2+=v;if(Math.abs(v)>=Math.abs(bs)&&Math.abs(v)>.3){bs=v;rs=t}}
+ if(unk>0&&lk.length)ex=lk.reduce((a,e)=>a+cmA(b.id,e),0)/lk.length;
+ const n=Math.round(((D.mapa[mp]||{})[b.id]||[0,0])[1]);
+ return{b,n,s:g+1.5*mm+1.2*c+.8*s2+.6*unk*ex,why:[Math.abs(mm)>=.3?'mapa '+f1(mm):'',Math.abs(g)>=.3?'geral '+f1(g):'',rc!==null?(bc>0?'counter ':'sofre vs ')+BM[rc].n:'',rs!==null?(bs>0?'sinergia ':'sinergia ruim ')+BM[rs].n:'',unk>0&&ex<-.3?'exposto aos picks do mapa':unk>0&&ex>.3?'resiste aos picks do mapa':''].filter(Boolean).join(' · ')}}
+function recs(T,E,unk,u,k){const lk=likely(u);return C.b.filter(b=>!u.has(b.id)&&(!onlyPool||!W.pool.length||W.pool.includes(b.id))).map(b=>score(b,T,E,unk,lk)).sort((a,b)=>b.s-a.s).slice(0,k)}
+const mapCards=(on,fn)=>C.m.map(m=>`<div class="mc ${on==m.id?'on':''}" onclick="${fn}(${m.id})"><img loading="lazy" src="${m.u}" onerror="this.style.visibility='hidden'"><div>${mn(m)}</div><small>${m.g}</small></div>`).join('');
+function gridB(f){const q=$('q').value.toLowerCase();return C.b.filter(b=>b.n.toLowerCase().includes(q)).map(b=>{const o=f(b);return `<button class="br ${o.cls||''}" data-id="${b.id}">${bimg(b)}<div>${b.n}</div>${o.bd?`<i class="bd ${o.bc||''}">${o.bd}</i>`:''}</button>`}).join('')}
+function render(){
+ if(!C)return;$('t_play').className=tab=='play'?'on':'';$('t_edit').className=tab=='edit'?'on':'';
+ let top='',sug='',hint='',g='',gm=false;
+ if(tab=='play'){
+  const u=used(),O=W.order,T=team('eu'),E=team('ini'),n=P.length;
+  const unk=[...O].filter((_,i)=>i>=n&&own(i)=='ini').length;
+  const ne=[...O].findIndex((_,i)=>i>=n&&own(i)=='eu');
+  top=`<div class="maps">${mapCards(mp,'pickMap')}</div><div class="row"><button onclick="W.first=!W.first;P=[];save();render()">Meu time pica: ${W.first?'1º':'2º'}</button><button class="${banMode?'on':''}" style="${banMode?'border-color:var(--r)':''}" onclick="banMode=!banMode;render()">🚫 Bans: ${banMode?'ON':'off'}</button><button onclick="onlyPool=!onlyPool;render()">Pool: ${onlyPool?'SIM':'não'}</button><button onclick="P=[];BAN=[];banMode=true;render()">↺</button></div>`+
+   `<div class="row">${[...O].map((_,i)=>{const b=BM[P[i]],o=own(i);return `<div class="sl ${o} ${i==n&&!banMode?'cur':''}" onclick="cut(${i})">${b?bimg(b)+`<div>${b.n}</div>`:`<div class="e">${i+1}</div>`}<small>${o=='eu'?'Nós':'Eles'}</small></div>`}).join('')}</div>`+
+   (BAN.length?'🚫 '+BAN.map(b=>`<span class="chip ban" onclick="tgBan(${b})">${BM[b].n} ✕</span>`).join(''):'');
+  if(banMode){const r=recs([],[],0,u,6);sug='<h4>Marque os bans (toque de novo para desfazer)</h4>'+(BAN.length?'':'<h4>Mais fortes neste mapa</h4>'+r.map(x=>`<span class="chip ban" onclick="tgBan(${x.b.id})">${x.b.n}</span>`).join(''));hint='Quando terminar os bans, desligue "Bans" e toque nos picks na ordem em que acontecem.'}
+  else if(n>=O.length)sug='<h4>Draft completo</h4>';
+  else{let plan=[],T2=[...T],u2=new Set(u);for(let i=n;i<O.length;i++)if(own(i)=='eu'){const r=recs(T2,E,unk,u2,1)[0];if(r){plan.push(r.b);T2.push(r.b.id);u2.add(r.b.id)}}
+   const np=T.length+1,r=ne<0?[]:recs(T,E,unk,u,6);
+   sug=`<h4>${own(n)=='eu'?'SUA VEZ — pick '+np+' do time':'Vez do inimigo — pré-plano p/ seu pick '+np}</h4>`+(plan.length?`<div class="plan">Plano: ${plan.map((b,i)=>(np+i)+'º '+b.n).join(' → ')}</div>`:'')+
+    r.map(x=>`<div class="s" onclick="place(${x.b.id})">${bimg(x.b)}<div><b>${x.b.n}</b><small>${x.why||'neutro'} · ${x.n} jogos no mapa</small></div><span class="p">${x.s.toFixed(1)}</span></div>`).join('');
+   hint='Toque no brawler que foi escolhido (seu ou do inimigo), na ordem do draft. Dados: '+D.atualizado}
+  g=gridB(b=>({cls:(u.has(b.id)?'u ':'')+(W.pool.includes(b.id)?'pool':'')}));H=id=>banMode?tgBan(id):place(id);
+ }else{
+  top=`<select onchange="sub=this.value;sel=null;render()">${[['geral','Ajuste: nota geral'],['mapa','Ajuste: notas por mapa'],['cnt','Ajuste: counters'],['pt','Nomes dos mapas (português)'],['ord','Ordem do draft'],['pool','Meu pool'],['bk','Backup']].map(([k,l])=>`<option value="${k}" ${sub==k?'selected':''}>${l}</option>`).join('')}</select>`;
+  const note=' Ajustes manuais SOMAM ao cálculo automático (opcionais).';
+  if(sub=='geral'){hint='S (+2) · A (+1) · vazio · C (−1) · D (−2).'+note;g=gridB(b=>({bd:LAB[W.geral[b.id]||0],bc:BC[W.geral[b.id]||0]}));H=id=>{W.geral[id]=nx(W.geral[id]);save();render()}}
+  else if(sub=='mapa'){msel=MM[msel]?msel:C.m[0].id;top+=`<div class="maps">${mapCards(msel,'pickM2')}</div>`;hint='Ajuste para o mapa selecionado.'+note;
+   const mm=W.mapa[msel]||{};g=gridB(b=>({bd:LAB[mm[b.id]||0],bc:BC[mm[b.id]||0]}));H=id=>{W.mapa[msel]=W.mapa[msel]||{};W.mapa[msel][id]=nx(W.mapa[msel][id]);save();render()}}
+  else if(sub=='cnt'){hint=(sel?`Counters de ${BM[sel].n}: toque nos que ele VENCE (🟢) ou que VENCEM ele (🔴). Toque nele de novo para trocar.`:'Toque no brawler base.')+note;
+   const row=W.cm[sel]||{};g=gridB(b=>sel==b.id?{cls:'sel'}:sel?{bd:row[b.id]>0?'✓':row[b.id]<0?'✗':'',bc:row[b.id]>0?'p1':'n2'}:{});
+   H=id=>{if(!sel||id==sel){sel=sel==id?null:id;return render()}const v=((W.cm[sel]||{})[id]||0),n=v==0?1:v==1?-1:0;W.cm[sel]=W.cm[sel]||{};W.cm[id]=W.cm[id]||{};W.cm[sel][id]=n;W.cm[id][sel]=-n;save();render()}}
+  else if(sub=='pt'){gm=true;hint='Os mapas do Ranked entram sozinhos. Toque para dar o nome em português (fica salvo). Vazio = nome padrão.';H=null;
+   g=C.m.map(m=>`<div class="mc" data-ren="${m.id}"><img src="${m.u}" onerror="this.style.visibility='hidden'" style="width:90px;height:90px"><div>${mn(m)}</div><small>${m.g} · ${m.n}</small></div>`).join('')}
+  else if(sub=='ord'){gm=true;hint='A = time que pica primeiro, B = o outro. Padrão ABBAAB (snake 1-2-2-1: A, B B, A A, B). Altere se o jogo mudar a ordem (3 letras A e 3 B).';H=null;
+   g=`<div style="grid-column:1/-1"><input value="${W.order}" maxlength="6" onchange="setOrd(this.value)"></div>`}
+  else if(sub=='pool'){hint='Marque os brawlers que você tem/joga bem (borda amarela). Na aba Jogar, "Pool: SIM" sugere só eles.';g=gridB(b=>({cls:W.pool.includes(b.id)?'pool':''}));H=id=>{const i=W.pool.indexOf(id);i<0?W.pool.push(id):W.pool.splice(i,1);save();render()}}
+  else{gm=true;hint='Backup dos seus ajustes, pool e nomes (para passar do PC ao celular).';H=null;
+   g=`<div style="grid-column:1/-1"><textarea id="bk" rows="6" placeholder="código do backup"></textarea><div class="row"><button onclick="bkGen()">Gerar e copiar</button><button onclick="bkImp()">Importar do texto</button><button onclick="bkDl()">Baixar arquivo</button></div><input type="file" accept=".json" onchange="bkFile(this.files[0])"></div>`}
+ }
+ $('top').innerHTML=top;$('sug').innerHTML=sug;$('hint').textContent=hint;$('grid').className=gm?'m':'';$('grid').innerHTML=g}
+function place(id){if(used().has(id)||P.length>=W.order.length)return;P.push(id);$('q').value='';render()}
+function tgBan(id){const j=BAN.indexOf(id);if(j>=0)BAN.splice(j,1);else if(!P.includes(id))BAN.push(id);$('q').value='';render()}
+const cut=i=>{if(i<P.length){P=P.slice(0,i);banMode=false;render()}},pickMap=id=>{mp=id;localStorage.setItem('mp',id);render()},pickM2=id=>{msel=id;render()};
+function setOrd(v){v=v.toUpperCase();if(/^[AB]{6}$/.test(v)&&[...v].filter(x=>x=='A').length==3){W.order=v;P=[];save();render()}else{alert('Use 6 letras com 3 A e 3 B (ex.: ABBAAB)');render()}}
+$('grid').onclick=e=>{const r=e.target.closest('[data-ren]');if(r){const id=+r.dataset.ren,v=prompt('Nome em português:',mn(MM[id]));if(v!==null){v.trim()?W.pt[id]=v.trim():delete W.pt[id];save();render()}return}
+ const b=e.target.closest('[data-id]');if(b&&H)H(+b.dataset.id)};
+$('t_play').onclick=()=>{tab='play';render()};$('t_edit').onclick=()=>{tab='edit';render()};$('q').oninput=render;
+const bkGen=()=>{const t=JSON.stringify(W);$('bk').value=t;$('bk').select();try{navigator.clipboard.writeText(t)}catch(e){}};
+const bkImp=()=>{try{W=Object.assign(W,JSON.parse($('bk').value));save();alert('Importado!');sub='geral';render()}catch(e){alert('Código inválido')}};
+const bkDl=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(W)],{type:'application/json'}));a.download='draft-dados.json';a.click()};
+const bkFile=f=>f&&f.text().then(t=>{$('bk').value=t;bkImp()});
+load();
+</script></body></html>
