@@ -1,0 +1,144 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Draft Ranked BS</title>
+<style>
+:root{--bg:#0d0f17;--p:#161a27;--p2:#1e2335;--bd:#2a3150;--t:#eef1ff;--m:#8d95b3;--g:#3ddc84;--r:#ff5d6c;--b:#4aa8ff;--y:#ffc94a;--a:#7c6cff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{height:100%;margin:0}
+body{background:radial-gradient(1100px 520px at 15% -10%,#1d2347 0,transparent 60%),var(--bg);color:var(--t);font:14px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+button,input,select,textarea{font:inherit;color:var(--t)}button{cursor:pointer}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 12px;border-bottom:1px solid var(--bd);flex:none}
+.logo b{font-size:16px}.logo small{color:var(--m);margin-left:8px;font-size:11px}
+nav{display:flex;gap:3px;background:var(--p);padding:3px;border-radius:10px;border:1px solid var(--bd)}nav button{border:0;background:none;color:var(--m);padding:6px 16px;border-radius:8px;font-weight:700}nav button.on{background:var(--a);color:#fff}
+#err{background:#6b1f1f;padding:8px 12px;display:none}#demo{background:#6b4a00;padding:5px 12px;font-size:12px;display:none}
+main{flex:1;min-height:0;display:grid;gap:10px;padding:10px;grid-template-columns:minmax(270px,.85fr) minmax(300px,1fr) minmax(330px,1.35fr);grid-template-areas:"d r g"}
+main.edit{grid-template-columns:minmax(290px,.8fr) 1.7fr;grid-template-areas:"d g"}main.edit #pRec{display:none}
+.pane{background:var(--p);border:1px solid var(--bd);border-radius:14px;padding:10px;overflow:auto;min-height:0;min-width:0}
+#pDraft{grid-area:d}#pRec{grid-area:r}#pGrid{grid-area:g}
+@media(min-width:680px) and (max-width:1023px){main{grid-template-columns:1fr 1.15fr;grid-template-rows:auto minmax(0,1fr);grid-template-areas:"d g" "r g"}#pDraft{max-height:62dvh}main.edit{grid-template-rows:minmax(0,1fr);grid-template-areas:"d g"}}
+@media(min-width:680px) and (min-height:521px){main .board{grid-template-columns:repeat(3,1fr)}main .sl small{font-size:11px}main .sl .e{font-size:30px}}
+@media(min-width:680px) and (max-height:520px){main{grid-template-columns:minmax(210px,.8fr) minmax(250px,1fr) minmax(250px,1.1fr);grid-template-rows:none;grid-template-areas:"d r g";gap:6px;padding:6px}#pDraft{max-height:none}main.edit{grid-template-columns:minmax(250px,.8fr) 1.7fr;grid-template-areas:"d g"}header{padding:3px 10px}nav button{padding:4px 12px}.pane{padding:7px}h4{margin-bottom:4px}.sec{margin-bottom:6px}.s{padding:4px;margin-bottom:4px}.s img{width:38px;height:38px}#demo{padding:2px 12px;font-size:11px}.mc.cur img{width:40px}}
+@media(max-width:679px){body{height:auto;min-height:100dvh;overflow:auto}main{display:flex;flex-direction:column;padding:6px;gap:6px}.pane{overflow:visible}}
+h4{margin:0 0 7px;font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--m);font-weight:700}.sec{margin-bottom:12px}
+.row{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}.row>*{flex:1 1 auto}
+.btn{padding:9px 10px;border-radius:10px;border:1px solid var(--bd);background:var(--p2);font-weight:600;font-size:13px}.btn.on{border-color:var(--y);background:#2b281a}.btn.ban.on{border-color:var(--r);background:#35181f}
+select,input,textarea{width:100%;padding:10px;border-radius:10px;border:1px solid var(--bd);background:var(--p2);font-size:15px}
+.modes{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}.md{padding:8px 4px;border-radius:10px;border:1px solid var(--bd);background:var(--p2);font-size:12px;font-weight:600;text-align:center}.md span{display:block;font-size:18px}.md.on{border-color:var(--y);background:#2b281a}
+.maps{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px}
+.mc{background:var(--p2);border:2px solid transparent;border-radius:10px;padding:4px;text-align:center;font-size:11px;font-weight:600}.mc img{width:100%;aspect-ratio:1;object-fit:contain}.mc.on{border-color:var(--y)}.mc small{display:block;color:var(--m);font-weight:400}
+.mc.cur{display:flex;align-items:center;gap:10px;text-align:left;padding:6px 8px;margin-bottom:0;border-color:var(--bd)}.mc.cur img{width:56px;flex:none}.mc.cur b{font-size:16px}
+.board{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin-bottom:8px}
+.sl{border-radius:10px;padding:3px;text-align:center;font-size:10px;border:2px solid transparent;min-width:0;cursor:pointer;overflow:hidden}.sl.eu{background:linear-gradient(#1f6a42,#17492e)}.sl.ini{background:linear-gradient(#245a8c,#183c60)}.sl.cur{border-color:#fff;box-shadow:0 0 12px #fff6}
+.sl img{width:100%;aspect-ratio:1;object-fit:contain;display:block}.sl .e{font-size:22px;font-weight:800;opacity:.45;aspect-ratio:1;display:grid;place-items:center}.sl small{display:block;color:#d6e6ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip{display:inline-block;padding:4px 9px;margin:2px;border-radius:14px;font-size:12px;font-weight:600;background:#4b1d28;cursor:pointer}
+.sub{color:var(--m);font-size:12px;margin-bottom:8px}.sub b{color:var(--t)}.warn{color:var(--y)}
+.turn{font-weight:800;font-size:15px;margin-bottom:6px}.turn.me{color:var(--g)}.turn.opp{color:var(--b)}
+.plan{background:var(--p2);border-radius:10px;padding:8px 10px;margin-bottom:8px;font-weight:700;font-size:13px}.plan i{font-style:normal;color:var(--y)}
+.s{display:flex;align-items:center;gap:9px;padding:7px;border-radius:12px;background:var(--p2);margin-bottom:6px;cursor:pointer;border:1px solid transparent}.s:hover{border-color:var(--a)}.s.top{border-color:var(--g);background:#1b2e2a}
+.rk{width:18px;text-align:center;color:var(--m);font-weight:800}.s img{width:46px;height:46px;flex:none}.tx{flex:1;min-width:0}.tx b{font-size:15px}.tx small{display:block;color:var(--m)}
+.tg{margin-top:2px}.tg i{display:inline-block;font-style:normal;font-size:11px;padding:1px 7px;margin:2px 3px 0 0;border-radius:8px;background:#2a3150;color:#cfd6f5}
+.wr{width:62px;text-align:right}.wr b{font-size:17px;color:var(--g)}.bar{display:block;height:5px;border-radius:3px;background:#2a3150;margin-top:4px}.bar u{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,var(--b),var(--g))}
+.sbar{position:sticky;top:-10px;background:var(--p);z-index:2;padding:0 0 6px;margin-top:-2px}.sbar input{margin-bottom:4px}#hint{color:var(--m);font-size:12px;margin-bottom:6px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:6px}#grid.m{grid-template-columns:repeat(auto-fill,minmax(112px,1fr))}
+.br{background:var(--p2);border-radius:10px;padding:3px;text-align:center;font-size:11px;font-weight:600;border:2px solid transparent;position:relative;transition:transform .08s}.br:hover{transform:scale(1.05)}.br img{width:100%;aspect-ratio:1;object-fit:contain}.br.u{opacity:.22;pointer-events:none}.br.pool{border-color:var(--y)}.br.sel{border-color:#fff}
+.bd{position:absolute;top:2px;right:2px;font-style:normal;font-weight:800;font-size:12px;padding:1px 5px;border-radius:6px;background:#000b}.bd.p2{color:#ffd24a}.bd.p1{color:var(--g)}.bd.n1{color:#ff9a5d}.bd.n2{color:var(--r)}
+</style></head><body>
+<header><div class="logo">🎯 <b>Draft Ranked</b><small id="upd"></small></div><nav><button id="t_play">Jogar</button><button id="t_edit">Ajustes</button></nav></header>
+<div id="err"></div><div id="demo">DADOS DE DEMONSTRAÇÃO (fictícios). Rode atualizar_dados.py para dados reais.</div>
+<main id="main"><section class="pane" id="pDraft"><div id="top"></div></section><section class="pane" id="pRec"><div id="sug"></div></section>
+<section class="pane" id="pGrid"><div class="sbar"><input id="q" placeholder="🔍 Buscar brawler..." autocomplete="off"><div id="hint"></div></div><div id="grid"></div></section></main>
+<script>
+const $=id=>document.getElementById(id);
+const MODOS={gemGrab:'Pique-Gema',knockout:'Nocaute',heist:'Roubo',bounty:'Caça-Estrelas',brawlBall:'Fute-Brawl',hotZone:'Zona Estratégica',wipeout:'Extermínio'};
+const ICON={gemGrab:'💎',knockout:'💥',heist:'💰',bounty:'⭐',brawlBall:'⚽',hotZone:'🔥',wipeout:'☠️'};
+const MORD=['gemGrab','knockout','heist','bounty','brawlBall','hotZone'],mord=k=>{const i=MORD.indexOf(k);return i<0?99:i};
+// nomes oficiais em portugues (notas da Supercell e wiki BR); mapas fora da lista aparecem em ingles ate voce nomear em Ajustes
+const SEED={"double swoosh":"Arco Duplo","belle's rock":"Rocha da Belle","goldarm gulch":"Garganta do Braço Dourado","hard rock mine":"Mina Rochosa","flaring phoenix":"Fênix Flamejante","out in the open":"Descampado","close quarters":"Espaço Fechado","healthy middle ground":"Meio-Termo Equilibrado","new perspective":"Nova Perspectiva","gem fort":"Forte de Gemas","last stop":"Última Parada","deathcap trap":"Arapuca Mortal","rustic arcade":"Fliperama Rústico","center stage":"Centro do Palco","penalty kick":"Pênalti","triple dribble":"Drible Triplo","sneaky fields":"Campos Ardilosos","ring of fire":"Anel de Fogo","dueling beetles":"Besouros Brigões","parallel plays":"Jogadas Paralelas","kaboom canyon":"Ravina Kabum","safe zone":"Zona Segura","hot potato":"Batata Quente"};
+let D=null,C=null,BM={},MM={},GL={},tab='play',sub='geral',sel=null,msel=null,mp=+localStorage.getItem('mp')||null,onlyPool=false,banMode=false,H=null,P=[],BAN=[],mf=localStorage.getItem('mf')||null,mapOpen=true;
+let W=Object.assign({geral:{},mapa:{},cm:{},pool:[],pt:{},order:'ABBAAB',first:true},JSON.parse(localStorage.getItem('W')||'{}'));
+const save=()=>localStorage.setItem('W',JSON.stringify(W));
+const CYC=[0,1,2,-1,-2],nx=v=>CYC[(CYC.indexOf(v||0)+1)%5],LAB={2:'S',1:'A',0:'',[-1]:'C',[-2]:'D'},BC={2:'p2',1:'p1',[-1]:'n1',[-2]:'n2'};
+const sh=(a,p,k)=>a?(a[0]+p*k)/(a[1]+k):p,cl=(v,l)=>Math.max(-l,Math.min(l,v)),f1=x=>(x>0?'+':'')+x.toFixed(1);
+const mn=m=>W.pt[m.id]||SEED[m.n.toLowerCase()]||m.n;
+const bimg=b=>`<img loading="lazy" src="${b.u}" onerror="this.style.visibility='hidden'">`;
+const own=i=>((W.order[i]=='A')==W.first)?'eu':'ini',team=k=>P.filter((_,i)=>own(i)==k),used=()=>new Set([...P,...BAN]);
+async function load(){
+ if(window.DADOS)D=window.DADOS;else try{const r=await fetch('dados.json?'+Date.now());D=await r.json();localStorage.setItem('D',JSON.stringify(D))}catch(e){D=JSON.parse(localStorage.getItem('D')||'null')}
+ if(!D||!D.brawlers||!D.rk){$('err').style.display='block';$('err').textContent='Dados não encontrados. Abra o arquivo draft.html gerado pelo script (ele já leva os dados dentro) ou o link do site.';return}
+ $('demo').style.display=D.demo?'block':'none';D.sy=D.sy||{};$('upd').textContent='dados de '+D.atualizado;
+ C={b:Object.entries(D.brawlers).map(([i,n])=>({id:+i,n,u:`https://cdn.brawlify.com/brawlers/borderless/${i}.png`})).sort((a,b)=>a.n.localeCompare(b.n)),
+    m:D.rk.map(x=>({id:x.id,n:x.n,k:x.m,g:MODOS[x.m]||x.m,u:`https://cdn.brawlify.com/maps/regular/${x.id}.png`}))};
+ C.b.forEach(b=>BM[b.id]=b);C.m.forEach(m=>MM[m.id]=m);
+ C.b.forEach(b=>{let w=0,g=0;for(const m of C.m){const a=(D.mapa[m.id]||{})[b.id];if(a){w+=a[0];g+=a[1]}}GL[b.id]=[w,g]});
+ if(!MM[mp])mp=null;mapOpen=!MM[mp];render()}
+/* ---- pontuacao: tudo em pontos percentuais (pp) de win rate ----
+ base  = win rate do brawler NO MAPA (suavizado para o win rate global do brawler com k=10)
+ counter = quanto o confronto direto foge do esperado (win rate b - win rate e + 50%), peso 1,0 por inimigo ja revelado
+ sinergia = idem para aliados, peso 0,6 | risco = pior media de confrontos vs. picks provaveis do mapa para vagas inimigas ainda abertas */
+const K0=20,KM=10,KC=12,WC=1,WS=.6;
+const wg=b=>sh(GL[b],.5,K0),wm=(b,m)=>sh((D.mapa[m]||{})[b],wg(b),KM);
+const cres=(b,e)=>{const x=wg(b)-wg(e)+.5;return cl((sh((D.mu[b]||{})[e],x,KC)-x)*100,8)+2*((W.cm[b]||{})[e]||0)};
+const sres=(b,t)=>{const x=wg(b)+wg(t)-.5;return cl((sh((D.sy[b]||{})[t],x,KC)-x)*100,6)};
+const likely=u=>Object.entries(D.mapa[mp]||{}).map(([i,a])=>[+i,a[1]]).filter(x=>!u.has(x[0])).sort((a,b)=>b[1]-a[1]).slice(0,8).map(x=>x[0]);
+function score(b,T,E,unk,lk){
+ const id=b.id,base=wm(id,mp)*100,adj=(W.geral[id]||0)+1.5*((W.mapa[mp]||{})[id]||0);
+ let c=0,bc=0,rc=null,s=0,bs=0,rs=null,ex=0;
+ for(const e of E){const v=cres(id,e);c+=v;if(Math.abs(v)>=Math.abs(bc)&&Math.abs(v)>=1){bc=v;rc=e}}
+ for(const t of T){const v=sres(id,t);s+=v;if(Math.abs(v)>=Math.abs(bs)&&Math.abs(v)>=1){bs=v;rs=t}}
+ if(unk>0&&lk.length){const r=lk.map(e=>cres(id,e)).sort((a,b)=>a-b).slice(0,3);ex=r.reduce((a,b)=>a+b,0)/r.length*unk*.35}
+ const g=(D.mapa[mp]||{})[id]||[0,0];
+ return{b,est:base+adj+WC*c+WS*s+ex,wm:base,n:Math.round(g[1]),why:[rc!==null?(bc>0?'counter ':'sofre vs ')+BM[rc].n+' '+f1(bc)+'pp':'',rs!==null?(bs>0?'sinergia ':'sinergia ruim ')+BM[rs].n+' '+f1(bs)+'pp':'',ex<=-1.5?'risco de counter':ex>=1?'resiste aos picks do mapa':''].filter(Boolean)}}
+function recs(T,E,unk,u,k){const lk=likely(u);return C.b.filter(b=>!u.has(b.id)&&(!onlyPool||!W.pool.length||W.pool.includes(b.id))).map(b=>score(b,T,E,unk,lk)).sort((a,b)=>b.est-a.est).slice(0,k)}
+const mapCards=(on,fn)=>C.m.map(m=>`<div class="mc ${on==m.id?'on':''}" onclick="${fn}(${m.id})"><img loading="lazy" src="${m.u}" onerror="this.style.visibility='hidden'">${mn(m)}<small>${m.g}</small></div>`).join('');
+function mapArea(){
+ if(!mapOpen&&MM[mp]){const m=MM[mp];return `<div class="mc cur" onclick="mapOpen=true;render()"><img src="${m.u}" onerror="this.style.visibility='hidden'"><div><b>${mn(m)}</b><small>${ICON[m.k]||''} ${m.g} · toque para trocar</small></div></div>`}
+ const modes=[...new Set(C.m.map(m=>m.k))].sort((a,b)=>mord(a)-mord(b)),cur=modes.includes(mf)?mf:null;
+ return `<div class="modes">${modes.map(k=>`<button class="md ${cur==k?'on':''}" onclick="setMf('${k}')"><span>${ICON[k]||'🎮'}</span>${MODOS[k]||k}</button>`).join('')}</div>`+(cur?`<div class="maps">${C.m.filter(m=>m.k==cur).map(m=>`<div class="mc ${mp==m.id?'on':''}" onclick="pickMap(${m.id})"><img loading="lazy" src="${m.u}" onerror="this.style.visibility='hidden'">${mn(m)}</div>`).join('')}</div>`:'<div class="sub">1) escolha o modo · 2) escolha o mapa</div>')}
+const setMf=k=>{mf=k;localStorage.setItem('mf',k);render()};
+function gridB(f){const q=$('q').value.toLowerCase();return C.b.filter(b=>b.n.toLowerCase().includes(q)).map(b=>{const o=f(b);return `<button class="br ${o.cls||''}" data-id="${b.id}">${bimg(b)}<div>${b.n}</div>${o.bd?`<i class="bd ${o.bc||''}">${o.bd}</i>`:''}</button>`}).join('')}
+function render(){
+ if(!C)return;$('t_play').className=tab=='play'?'on':'';$('t_edit').className=tab=='edit'?'on':'';$('main').className=tab=='edit'?'edit':'';
+ let top='',sug='',hint='',g='',gm=false;
+ if(tab=='play'){
+  const u=used(),O=W.order,T=team('eu'),E=team('ini'),n=P.length;
+  const unk=[...O].filter((_,i)=>i>=n&&own(i)=='ini').length,ne=[...O].findIndex((_,i)=>i>=n&&own(i)=='eu');
+  top=`<div class="sec"><h4>Mapa</h4>${mapArea()}</div><div class="sec"><h4>Draft</h4><div class="row"><button class="btn" onclick="W.first=!W.first;P=[];save();render()">Meu time pica: ${W.first?'1º':'2º'}</button><button class="btn ban ${banMode?'on':''}" onclick="banMode=!banMode;render()">🚫 Bans: ${banMode?'ON':'off'}</button><button class="btn ${onlyPool?'on':''}" onclick="onlyPool=!onlyPool;render()">Pool: ${onlyPool?'SIM':'não'}</button><button class="btn" onclick="P=[];BAN=[];banMode=true;render()">↺ Novo</button></div>`+
+   `<div class="board">${[...O].map((_,i)=>{const b=BM[P[i]],o=own(i);return `<div class="sl ${o} ${i==n&&!banMode?'cur':''}" onclick="cut(${i})">${b?bimg(b)+`<small>${b.n}</small>`:`<div class="e">${i+1}</div><small>${o=='eu'?'Nós':'Eles'}</small>`}</div>`}).join('')}</div>`+
+   (BAN.length?'<div>🚫 '+BAN.map(b=>`<span class="chip" onclick="tgBan(${b})">${BM[b].n} ✕</span>`).join('')+'</div>':'')+'</div>'+(MM[mp]&&!banMode&&n==0?`<div class="sec"><h4>Ameaças do mapa (bans sugeridos)</h4>${recs([],[],0,u,6).map(x=>`<span class="chip" onclick="tgBan(${x.b.id})">${x.b.n} ${x.est.toFixed(1)}%</span>`).join('')}</div>`:'');
+  const nmap=Math.round(Object.values(D.mapa[mp]||{}).reduce((a,x)=>a+x[1],0)/6),info=MM[mp]?`<div class="sub"><b>${mn(MM[mp])}</b> · ≈${nmap} partidas analisadas${nmap<150?' <span class="warn">· poucos dados, confiança baixa</span>':''}</div>`:'<div class="sub warn">Escolha o mapa para ver as recomendações.</div>';
+  if(banMode){const r=recs([],[],0,u,8);sug=info+'<h4>Marque os bans (toque de novo para desfazer)</h4><div class="sub">Mais fortes neste mapa:</div>'+r.map(x=>`<span class="chip" onclick="tgBan(${x.b.id})">${x.b.n} ${x.est.toFixed(1)}%</span>`).join('');hint='Quando terminar os bans, desligue "Bans" e toque nos picks na ordem em que acontecem.'}
+  else if(n>=O.length)sug=info+'<div class="turn me">Draft completo ✔</div>';
+  else{let plan=[],T2=[...T],u2=new Set(u);for(let i=n;i<O.length;i++)if(own(i)=='eu'){const r=recs(T2,E,unk,u2,1)[0];if(r){plan.push(r.b);T2.push(r.b.id);u2.add(r.b.id)}}
+   const np=T.length+1,r=ne<0?[]:recs(T,E,unk,u,6);
+   sug=info+`<div class="turn ${own(n)=='eu'?'me':'opp'}">${own(n)=='eu'?'SUA VEZ — pick '+np+' do time':'Vez do inimigo — pré-plano p/ seu pick '+np}</div>`+(plan.length?`<div class="plan">Plano: ${plan.map((b,i)=>`<i>${np+i}º</i> ${b.n}`).join(' → ')}</div>`:'')+
+    r.map((x,i)=>`<div class="s ${i==0?'top':''}" onclick="place(${x.b.id})"><span class="rk">${i+1}</span>${bimg(x.b)}<div class="tx"><b>${x.b.n}</b><small>${x.wm.toFixed(1)}% no mapa · ${x.n} jogos</small><div class="tg">${x.why.map(w=>`<i>${w}</i>`).join('')}</div></div><div class="wr"><b>${x.est.toFixed(1)}%</b><span class="bar"><u style="width:${Math.max(4,Math.min(100,(x.est-44)*5))}%"></u></span></div></div>`).join('');
+   hint='Toque no brawler escolhido (seu ou do inimigo), na ordem do draft.'}
+  g=gridB(b=>({cls:(u.has(b.id)?'u ':'')+(W.pool.includes(b.id)?'pool':'')}));H=id=>banMode?tgBan(id):place(id);
+ }else{
+  top=`<select onchange="sub=this.value;sel=null;render()">${[['geral','Ajuste: nota geral'],['mapa','Ajuste: notas por mapa'],['cnt','Ajuste: counters'],['pt','Nomes dos mapas (português)'],['ord','Ordem do draft'],['pool','Meu pool'],['bk','Backup']].map(([k,l])=>`<option value="${k}" ${sub==k?'selected':''}>${l}</option>`).join('')}</select>`;
+  const note=' Ajustes manuais SOMAM ao cálculo automático (opcionais).';
+  if(sub=='geral'){hint='S (+2) · A (+1) · vazio · C (−1) · D (−2); cada nível vale 1 ponto percentual de win rate.'+note;g=gridB(b=>({bd:LAB[W.geral[b.id]||0],bc:BC[W.geral[b.id]||0]}));H=id=>{W.geral[id]=nx(W.geral[id]);save();render()}}
+  else if(sub=='mapa'){msel=MM[msel]?msel:C.m[0].id;top+=`<div class="maps" style="margin-top:8px">${mapCards(msel,'pickM2')}</div>`;hint='Ajuste para o mapa selecionado (cada nível = 1,5 pp).'+note;
+   const mm=W.mapa[msel]||{};g=gridB(b=>({bd:LAB[mm[b.id]||0],bc:BC[mm[b.id]||0]}));H=id=>{W.mapa[msel]=W.mapa[msel]||{};W.mapa[msel][id]=nx(W.mapa[msel][id]);save();render()}}
+  else if(sub=='cnt'){hint=(sel?`Counters de ${BM[sel].n}: toque nos que ele VENCE (🟢) ou que VENCEM ele (🔴). Toque nele de novo para trocar.`:'Toque no brawler base.')+note;
+   const row=W.cm[sel]||{};g=gridB(b=>sel==b.id?{cls:'sel'}:sel?{bd:row[b.id]>0?'✓':row[b.id]<0?'✗':'',bc:row[b.id]>0?'p1':'n2'}:{});
+   H=id=>{if(!sel||id==sel){sel=sel==id?null:id;return render()}const v=((W.cm[sel]||{})[id]||0),n=v==0?1:v==1?-1:0;W.cm[sel]=W.cm[sel]||{};W.cm[id]=W.cm[id]||{};W.cm[sel][id]=n;W.cm[id][sel]=-n;save();render()}}
+  else if(sub=='pt'){gm=true;hint='Os mapas do Ranked entram sozinhos. Toque para dar o nome em português (fica salvo). Vazio = nome padrão.';H=null;
+   g=C.m.map(m=>`<div class="mc" data-ren="${m.id}"><img src="${m.u}" onerror="this.style.visibility='hidden'">${mn(m)}<small>${m.g} · ${(SEED[m.n.toLowerCase()]||W.pt[m.id])?'':'⚠ sem tradução · '}${m.n}</small></div>`).join('')}
+  else if(sub=='ord'){gm=true;hint='A = time que pica primeiro, B = o outro. Padrão ABBAAB (snake 1-2-2-1). Altere se o jogo mudar a ordem (3 letras A e 3 B).';H=null;
+   g=`<div style="grid-column:1/-1"><input value="${W.order}" maxlength="6" onchange="setOrd(this.value)"></div>`}
+  else if(sub=='pool'){hint='Marque os brawlers que você tem/joga bem (borda amarela). Na aba Jogar, "Pool: SIM" sugere só eles.';g=gridB(b=>({cls:W.pool.includes(b.id)?'pool':''}));H=id=>{const i=W.pool.indexOf(id);i<0?W.pool.push(id):W.pool.splice(i,1);save();render()}}
+  else{gm=true;hint='Backup dos seus ajustes, pool e nomes (para passar do PC ao celular).';H=null;
+   g=`<div style="grid-column:1/-1"><textarea id="bk" rows="6" placeholder="código do backup"></textarea><div class="row" style="margin-top:6px"><button class="btn" onclick="bkGen()">Gerar e copiar</button><button class="btn" onclick="bkImp()">Importar do texto</button><button class="btn" onclick="bkDl()">Baixar arquivo</button></div><input type="file" accept=".json" onchange="bkFile(this.files[0])"></div>`}
+ }
+ $('top').innerHTML=top;$('sug').innerHTML=sug;$('hint').textContent=hint;$('grid').className=gm?'m':'';$('grid').innerHTML=g}
+function place(id){if(used().has(id)||P.length>=W.order.length)return;P.push(id);$('q').value='';render()}
+function tgBan(id){const j=BAN.indexOf(id);if(j>=0)BAN.splice(j,1);else if(!P.includes(id))BAN.push(id);$('q').value='';render()}
+const cut=i=>{if(i<P.length){P=P.slice(0,i);banMode=false;render()}},pickMap=id=>{mp=id;mapOpen=false;localStorage.setItem('mp',id);render()},pickM2=id=>{msel=id;render()};
+function setOrd(v){v=v.toUpperCase();if(/^[AB]{6}$/.test(v)&&[...v].filter(x=>x=='A').length==3){W.order=v;P=[];save();render()}else{alert('Use 6 letras com 3 A e 3 B (ex.: ABBAAB)');render()}}
+$('grid').onclick=e=>{const r=e.target.closest('[data-ren]');if(r){const id=+r.dataset.ren,v=prompt('Nome em português:',mn(MM[id]));if(v!==null){v.trim()?W.pt[id]=v.trim():delete W.pt[id];save();render()}return}
+ const b=e.target.closest('[data-id]');if(b&&H)H(+b.dataset.id)};
+$('t_play').onclick=()=>{tab='play';render()};$('t_edit').onclick=()=>{tab='edit';render()};$('q').oninput=render;
+const bkGen=()=>{const t=JSON.stringify(W);$('bk').value=t;$('bk').select();try{navigator.clipboard.writeText(t)}catch(e){}};
+const bkImp=()=>{try{W=Object.assign(W,JSON.parse($('bk').value));save();alert('Importado!');sub='geral';render()}catch(e){alert('Código inválido')}};
+const bkDl=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(W)],{type:'application/json'}));a.download='draft-dados.json';a.click()};
+const bkFile=f=>f&&f.text().then(t=>{$('bk').value=t;bkImp()});
+load();
+</script></body></html>
